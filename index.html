@@ -1046,6 +1046,22 @@ details.quiet .link{color:#fff}
 .mf-top .seg button{flex:1 1 auto;padding:0 8px;font-size:13.5px}
 a.btn{text-decoration:none}
 
+/* ===== favorites, repeat, load by hour ===== */
+.fav{width:44px;height:44px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink2);cursor:pointer;transition:transform .2s var(--spring)}
+.giant+.on-sky,.row>.fav{margin-top:2px}
+.on-sky~.fav,.row .grow+.fav{background:var(--soft)}
+.fav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.fav[aria-pressed=true]{color:#D63A4A;background:#FDECEE}
+.fav[aria-pressed=true] svg{fill:currentColor;animation:pop .3s var(--spring)}
+.favmark{display:inline-grid;vertical-align:-2px;margin-left:6px;color:#D63A4A}.favmark svg{width:14px;height:14px;fill:currentColor}
+.card.list .lh{font-size:16px;margin:10px 18px 4px}
+.ic{width:16px!important;height:16px!important;vertical-align:-3px;margin-right:6px;color:var(--ok)}
+.lbars{display:flex;align-items:flex-end;gap:4px;height:84px;border-bottom:1px solid var(--line)}
+.lbars div{flex:1;border-radius:4px 4px 0 0;background:#C9D8EE;transform-origin:bottom}
+.lbars div.now{background:var(--blue)}.lbars div.best{background:var(--ok)}
+.enter .lbars div{animation:grow .6s var(--ease) both}
+.lg-now,.lg-best{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--blue);vertical-align:0}.lg-best{background:var(--ok)}
+
 </style>
 </head>
 <body>
@@ -1421,6 +1437,7 @@ function homeView() {
   let main;
   if (mq) { const mw = wash(mq.washId);
     main = '<section class="stack" style="gap:10px"><h2 class="sky">Ваша бронь</h2>' + ticket(mw, { attrs: 'data-go="book" data-wash="' + esc(mq.washId) + '"', lLab: mq.type === 'online' ? 'Время' : 'Очередь', lBig: mq.type === 'online' ? esc(mq.slot) : 'сейчас', sub: statusText(mq), fLab: 'Открыть бронь', fVal: ico('chev') }) + '</section>';
+  } else if (lastWash()) { main = repeatCard(lastWash());
   } else { const pool = S.washes.filter(w => !myPlan() || includes(w)); const best = (pool.length ? pool : S.washes).slice().sort((a, b) => waitMin(a) - waitMin(b))[0];
     main = '<section class="card"><span class="flab">Свободнее всего сейчас</span><div class="row" style="align-items:flex-start"><span class="grow"><h2>' + esc(best.name) + '</h2><span class="small muted">' + kindName(best.kind) + ' · ' + esc(best.addr) + '</span></span>' + waitChip(best) + '</div>' +
       '<button class="btn" data-go="book" data-wash="' + esc(best._id) + '">' + (best.kind === 'self' ? 'Встать в очередь' : 'Забронировать') + '</button><button class="link" data-go="map">Все мойки на карте</button></section>'; }
@@ -1433,7 +1450,7 @@ function homeView() {
       '<button class="btn ghost" data-go="qr">' + ico('qr') + 'Я на мойке — показать QR</button></section>';
   } else plan = '<section class="card"><h2>Подписки нет</h2><p class="small muted" style="margin:0">Бронь бесплатная и без подписки. С подпиской «Лайт» 3 мойки — 12 000 ₸.</p><button class="btn ghost" data-go="plans">Выбрать подписку</button></section>';
   const notes = S.notes.slice(0, 2).map(n => '<div class="line"><span style="color:var(--ink)">' + esc(n.text) + '</span><span class="tiny muted">' + esc(n.time || '') + '</span></div>').join('');
-  return '<div class="stack stagger"><p class="on-sky">' + esc(cap(ruDate())) + '</p><h1 class="giant">Привет, ' + esc(S.me.name) + '</h1>' + main + plan +
+  return '<div class="stack stagger"><p class="on-sky">' + esc(cap(ruDate())) + '</p><h1 class="giant">Привет, ' + esc(S.me.name) + '</h1>' + main + favCard() + plan +
     (notes ? '<section class="card" style="gap:2px"><h2 style="font-size:16px;margin-bottom:4px">Уведомления</h2>' + notes + '</section>' : '') + '</div>';
 }
 function statusText(q) {
@@ -1467,7 +1484,7 @@ function mapView() {
   }
   return '<div class="stack"><h1 class="giant">Мойки</h1>' + filters +
     '<div class="mapcover"><div class="map" id="map">' + (REALMAP ? '' : schemePins(list)) + '</div><button type="button" class="btn mapopen" id="mapOpen">' + ico('map') + 'Открыть карту</button></div>' + legend +
-    '<div class="card list" style="padding:6px 0">' + (S.meLoc ? list.slice().sort((a, b) => km(a) - km(b)) : list).map(w => '<button type="button" class="lrow" data-open="' + esc(w._id) + '">' + pinBadge(w) + '<span class="grow"><b>' + esc(w.name) + '</b><br><span class="small muted">' + (S.meLoc && w.lat ? km(w).toFixed(1).replace('.', ',') + ' км · ' : '') + esc(w.addr) + '</span></span>' + waitChip(w) + ico('chev') + '</button>').join('') + '</div></div>';
+    '<div class="card list" style="padding:6px 0">' + (S.meLoc ? list.slice().sort((a, b) => km(a) - km(b)) : list).slice().sort((a, b) => isFav(b._id) - isFav(a._id)).map(w => '<button type="button" class="lrow" data-open="' + esc(w._id) + '">' + pinBadge(w) + '<span class="grow"><b>' + esc(w.name) + '</b>' + (isFav(w._id) ? '<span class="favmark" role="img" aria-label="в избранном">' + HEART + '</span>' : '') + '<br><span class="small muted">' + (S.meLoc && w.lat ? km(w).toFixed(1).replace('.', ',') + ' км · ' : '') + esc(w.addr) + '</span></span>' + waitChip(w) + ico('chev') + '</button>').join('') + '</div></div>';
 }
 const PIN_ICON = {
   wash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c3.3 4 5.6 7.1 5.6 10a5.6 5.6 0 0 1-11.2 0c0-2.9 2.3-6 5.6-10z" fill="currentColor"/></svg>',
@@ -1481,7 +1498,7 @@ const schemePins = list => $('#mapsvg').innerHTML + list.map((w, i) => pinHtml(w
 const avgPrice = w => w.price || (w.kind === 'self' ? 1200 : 4500);
 function washSheet(w) {
   return '<section class="sheet" aria-label="' + esc(w.name) + '"><button type="button" class="sheet-x" id="sheetClose" aria-label="Закрыть">' + XMARK + '</button>' +
-    '<div class="row" style="align-items:center;gap:12px">' + pinBadge(w) + '<span class="grow"><h2>' + esc(w.name) + '</h2><span class="small muted">' + kindName(w.kind) + '</span></span></div>' +
+    '<div class="row" style="align-items:center;gap:12px">' + pinBadge(w) + '<span class="grow"><h2>' + esc(w.name) + '</h2><span class="small muted">' + kindName(w.kind) + ' · ' + quietHint(w).short + '</span></span>' + favBtn(w, ' style="margin-right:44px"') + '</div>' +
     '<div class="row" style="gap:8px;align-items:center"><span class="small grow">' + esc(w.addr) + ', Астана</span>' + waitChip(w) + '</div>' +
     '<div class="facts f3"><div><b>~' + fmt(avgPrice(w)) + ' ₸</b><span>' + (w.kind === 'self' ? 'средний визит' : 'средний чек') + '</span></div><div><b>' + esc(w.rating2gis || '—') + '</b><span>рейтинг 2GIS</span></div><div><b>' + esc(w.boxes || '—') + '</b><span>' + (w.kind === 'self' ? 'постов' : 'боксов') + '</span></div></div>' +
     '<div class="grid2"><button class="btn ghost" data-open="' + esc(w._id) + '">Подробнее</button><button class="btn" data-go="book" data-wash="' + esc(w._id) + '">' + (w.kind === 'self' ? 'В очередь' : 'Забронировать') + '</button></div></section>';
@@ -1493,10 +1510,11 @@ function washView() {
   const avg = vs.length ? (vs.reduce((a, v) => a + v.rating, 0) / vs.length).toFixed(1).replace('.', ',') : null;
   const eq = (w.equip || []);
   return '<div class="stack stagger">' + barTop('data-go="map"', 'К списку моек', kindName(w.kind)) +
-    '<div><h1 class="giant md">' + esc(w.name) + '</h1><p class="on-sky" style="margin-top:6px">' + esc(w.addr) + '</p></div>' +
+    '<div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="grow"><h1 class="giant md">' + esc(w.name) + '</h1><p class="on-sky" style="margin-top:6px">' + esc(w.addr) + '</p></div>' + favBtn(w) + '</div>' +
     '<div class="card"><div class="facts"><div><b>' + (waitMin(w) ? '~' + waitMin(w) + ' мин' : '0 мин') + '</b><span>ожидание</span></div><div><b>' + qFor(w._id).length + '</b><span>в очереди</span></div><div><b>' + esc(w.boxes || '—') + '</b><span>' + (w.kind === 'self' ? 'постов' : 'боксов') + '</span></div><div><b>' + esc(w.rating2gis || '—') + '</b><span>в 2GIS</span></div></div>' +
     '<p class="small" style="margin:0">' + (includes(w) ? '<b style="color:var(--ok)">Входит в вашу подписку</b>' : myPlan() ? 'Не входит в ваш тариф · бронь бесплатно, мойка по прайсу' : 'Бронь бесплатно · мойка по прайсу мойки') + '</p>' +
     '<button class="btn" data-go="book" data-wash="' + esc(w._id) + '">' + (w.kind === 'self' ? 'Встать в очередь' : 'Забронировать') + '</button></div>' +
+    loadCard(w) +
     '<div class="card"><h2 style="font-size:16px">Оснащение</h2><div class="row" style="gap:6px">' + (eq.length ? eq.map(e => '<span class="chip">' + esc(e) + '</span>').join('') : '<span class="small muted">Мойка ещё не заполнила</span>') + '</div></div>' +
     '<div class="card"><h2 style="font-size:16px">Отзывы подписчиков</h2><span class="small muted">' + (avg ? 'Средняя оценка ' + avg + ' из 5 по ' + vs.length + ' ' + plural(vs.length, 'визиту', 'визитам', 'визитам') : 'Пока нет — появятся после первых визитов') + '</span>' +
     vs.slice(0, 3).map(v => '<span class="small">' + starsTxt(v.rating) + ' ' + esc((v.tags || []).join(', ')) + '</span>').join('') + '</div></div>';
@@ -1520,6 +1538,7 @@ function bookView() {
   if (mine) {
     body = ticket(w, { lLab: mine.type === 'online' ? 'Время' : 'Очередь', lBig: mine.type === 'online' ? esc(mine.slot) : 'сейчас', sub: statusText(mine), fLab: 'Госномер', fVal: '<span class="plate">' + esc(mine.plate) + '</span>' }) +
       (w.lat && mine.type === 'online' ? '<a class="btn" href="' + routeUrl(w) + '" target="_blank" rel="noopener">' + ico('map') + 'Построить маршрут в 2GIS</a>' : '') +
+      (mine.type === 'online' && mine.status === 'coming' ? (mine.lateUsed ? '<p class="on-sky small">Вы уже сдвигали бронь на 10 минут. Второй раз нельзя — подведём следующего водителя.</p>' : '<button class="btn ghost" data-late="' + esc(mine._id) + '">Опаздываю на 10 минут</button>') : '') +
       '<p class="on-sky small">Администратор сверит госномер. Если мойка перед вами затянется, время сдвинется и придёт уведомление.</p><button class="btn danger" data-cancelq="' + esc(mine._id) + '">Отменить бронь</button>';
   } else {
     body = (canOnline ? '<div class="seg" role="group" aria-label="Как бронируем"><button type="button" data-mode="online" aria-pressed="' + (S.mode === 'online') + '">Еду на мойку</button><button type="button" data-mode="live" aria-pressed="' + (S.mode === 'live') + '">Я уже здесь</button></div>' : '');
@@ -1527,7 +1546,7 @@ function bookView() {
       body += '<div class="card"><h2>Живая очередь</h2><span class="small muted">Наведите камеру на QR-код 2Wash на мойке — и вы в очереди. Можно отъехать: позовём уведомлением.</span><button class="btn" id="scanQR">' + ICON_SCAN + 'Сканировать QR и встать в очередь</button></div>';
     } else {
       const sl = slotsFor(w); if (!S.slot || !sl.find(s => s.t === S.slot && s.free)) { const f = sl.find(s => s.free); S.slot = f ? f.t : null; }
-      body += '<div class="card"><h2>Во сколько приедете?</h2>' +
+      body += '<div class="card"><h2>Во сколько приедете?</h2><span class="small">' + ICON_CLOCK + quietHint(w).text + '</span>' +
         (sl.length ? '<div class="seats" role="group" aria-label="Время">' + sl.map(s => '<button type="button" class="seat" data-slot="' + s.t + '" aria-pressed="' + (S.slot === s.t) + '"' + (s.free ? '' : ' disabled aria-label="' + s.t + ', занято"') + '>' + (s.free ? '<b>' + s.t + '</b>' + (myPlan() && includes(w) && !s.open ? '<span>по прайсу</span>' : '') : XMARK + '<span>' + s.t + '</span>') + '</button>').join('') + '</div>' : '<span class="small">На сегодня свободного времени больше нет.</span>') +
         '<span class="tiny muted">Не приедете за 10 минут — бронь снимется сама.</span><button class="btn" id="bookOnline"' + (S.slot ? '' : ' disabled') + '>Забронировать' + (S.slot ? ' на ' + S.slot : '') + '</button></div>';
     }
@@ -1694,6 +1713,50 @@ function updatePill() {
 setInterval(updatePill, 1000);
 document.addEventListener('click', e => { if (!REALMAP && e.target.closest('.mapcover .map') && !e.target.closest('button')) { S.mapFull = true; S.sel = null; render(); } });
 
+
+/* ---------- favorites, repeat booking, usual load by hour ---------- */
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>';
+const ICON_CLOCK = '<svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+const isFav = id => !!(S.me && (S.me.fav || []).includes(id));
+const favBtn = (w, extra) => { const on = isFav(w._id); return '<button type="button" class="fav" data-fav="' + esc(w._id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Убрать из избранного' : 'Добавить в избранное') + '"' + (extra || '') + '>' + HEART + '</button>'; };
+function favCard() {
+  const f = S.washes.filter(w => isFav(w._id)); if (!f.length) return '';
+  return '<section class="card list" style="padding:6px 0"><h2 class="lh">Избранные мойки</h2>' + f.map(w => '<button type="button" class="lrow" data-open="' + esc(w._id) + '">' + pinBadge(w) + '<span class="grow"><b>' + esc(w.name) + '</b><br><span class="small muted">' + quietHint(w).short + '</span></span>' + waitChip(w) + ico('chev') + '</button>').join('') + '</section>';
+}
+const lastWash = () => { const l = S.me && S.me.last; const w = l && wash(l.washId); return w ? { w, type: w.kind === 'self' ? 'live' : l.type } : null; };
+function repeatCard(l) {
+  const w = l.w;
+  let btn;
+  if (l.type === 'online') { const f = slotsFor(w).find(x => x.free);
+    btn = f ? '<button class="btn" data-repeat="' + esc(w._id) + '" data-slot="' + f.t + '">Забронировать на ' + f.t + '</button>' : '<button class="btn" disabled>Сегодня мест больше нет</button>'; }
+  else btn = '<button class="btn" data-repeat="' + esc(w._id) + '">' + ICON_SCAN + 'Сканировать QR и встать в очередь</button>';
+  return '<section class="card"><span class="flab">Как в прошлый раз</span><div class="row" style="align-items:flex-start">' + pinBadge(w) + '<span class="grow"><h2>' + esc(w.name) + '</h2><span class="small muted">' + (l.type === 'online' ? 'Онлайн-бронь' : 'Живая очередь') + ' · ' + esc(w.addr) + '</span></span>' + waitChip(w) + '</div>' +
+    btn + '<div class="row" style="justify-content:space-between"><button class="link" data-go="book" data-wash="' + esc(w._id) + '">Другое время</button><button class="link" data-go="map">Другая мойка</button></div></section>';
+}
+const LOAD_HOURS = Array.from({ length: 15 }, (_, i) => i + 8);
+function loadProfile(w) {
+  const vs = S.visits.filter(v => v.washId === w._id && v.time);
+  if (vs.length >= 30) { const c = LOAD_HOURS.map(h => vs.filter(v => Number(v.time.slice(0, 2)) === h).length); const mx = Math.max(1, ...c); return { h: c.map(x => x / mx), real: true, n: vs.length }; }
+  const wk = [0, 6].includes(new Date().getDay()), seed = Number(code6('L' + w._id));
+  const bell = (h, m, s) => Math.exp(-((h - m) ** 2) / (2 * s * s));
+  const raw = LOAD_HOURS.map((h, i) => (wk ? .25 + .9 * bell(h, 13, 2.6) : .18 + .7 * bell(h, 9, 1.2) + .95 * bell(h, 18.5, 1.7)) + ((seed >> i) % 7) / 60);
+  const mx = Math.max(...raw); return { h: raw.map(x => x / mx), real: false };
+}
+function quietHint(w) {
+  const p = loadProfile(w).h, now = new Date().getHours();
+  const fut = LOAD_HOURS.map((h, i) => ({ h, v: p[i] })).filter(x => x.h > now && x.h <= 20);
+  if (!fut.length) { const b = LOAD_HOURS.map((h, i) => ({ h, v: p[i] })).filter(x => x.h <= 21).sort((a, b) => a.v - b.v)[0]; return { h: b.h, text: 'Завтра обычно свободнее всего в ' + pad(b.h) + ':00', short: 'завтра свободнее в ' + pad(b.h) + ':00' }; }
+  const mn = Math.min(...fut.map(x => x.v)); const b = fut.find(x => x.v <= mn + 0.12);
+  return { h: b.h, text: 'Обычно свободно в ' + pad(b.h) + ':00', short: 'обычно свободно в ' + pad(b.h) + ':00' };
+}
+function loadCard(w) {
+  const pr = loadProfile(w), q = quietHint(w), now = new Date().getHours();
+  return '<div class="card"><div class="row"><h2 class="grow" style="font-size:16px">Загрузка по часам</h2><span class="chip free">' + q.text.replace('Обычно свободно', 'свободно').replace('Завтра обычно свободнее всего', 'завтра') + '</span></div>' +
+    '<div class="lbars" role="img" aria-label="Загрузка по часам. ' + esc(q.text) + '">' + LOAD_HOURS.map((h, i) => '<div class="' + (h === now ? 'now' : h === q.h ? 'best' : '') + '" style="height:' + Math.max(8, Math.round(pr.h[i] * 100)) + '%"></div>').join('') + '</div>' +
+    '<div class="blabels" aria-hidden="true">' + LOAD_HOURS.map(h => '<span>' + (h % 3 === 2 ? h : '') + '</span>').join('') + '</div>' +
+    '<span class="tiny muted">' + (pr.real ? 'По ' + pr.n + ' ' + plural(pr.n, 'визиту', 'визитам', 'визитам') + ' через 2Wash. ' : 'Примерная оценка: визитов через 2Wash пока мало, уточнится со временем. ') + '<span class="lg-now"></span> сейчас · <span class="lg-best"></span> свободнее</span></div>';
+}
+
 /* ---------- admin (wash staff) ---------- */
 function adminView() {
   const w = wash(S.adminWash); if (!w) return '';
@@ -1837,7 +1900,7 @@ async function joinQueue(type) {
   if (myQ().length) { toast('У вас уже есть активная бронь'); return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const d = { washId: w._id, uid: S.uid, plate: S.me.plate, car: S.me.model, type, slot: type === 'online' ? S.slot : hm(new Date()), day: today(), status: type === 'online' ? 'coming' : 'waiting', delay: 0, createdAt: Date.now() };
-  await write(async () => { await store.set('queue/' + id, d); await addNote(S.uid, type === 'online' ? 'Бронь на ' + d.slot + ' · ' + w.name + '. Подтвердите приезд у администратора до ' + fromMin(toMin(d.slot) + 10) + '.' : 'Вы в живой очереди ' + w.name + '. Позовём, когда освободится бокс.'); }, type === 'online' ? 'Забронировано на ' + d.slot : 'Вы в очереди');
+  await write(async () => { await store.set('queue/' + id, d); await store.update('drivers/' + S.uid, { last: { washId: w._id, type } }); await addNote(S.uid, type === 'online' ? 'Бронь на ' + d.slot + ' · ' + w.name + '. Подтвердите приезд у администратора до ' + fromMin(toMin(d.slot) + 10) + '.' : 'Вы в живой очереди ' + w.name + '. Позовём, когда освободится бокс.'); }, type === 'online' ? 'Забронировано на ' + d.slot : 'Вы в очереди');
 }
 async function confirmVisit() {
   const f = S.found, w = wash(S.adminWash); if (!f || !f.sub) return; const s = f.sub, p = PLANS[s.plan];
@@ -1873,6 +1936,11 @@ document.addEventListener('click', async e => {
   if (t.id === 'mapClose') { S.mapFull = false; S.sel = null; render(); return; }
   if (t.id === 'sheetClose') { S.sel = null; render(); return; }
   if (t.id === 'scanQR') { openScanner(); return; }
+  if (ds.fav) { const f = (S.me && S.me.fav) || []; const on = !f.includes(ds.fav); const nf = on ? f.concat(ds.fav) : f.filter(x => x !== ds.fav); S.me.fav = nf; render(); write(() => store.update('drivers/' + S.uid, { fav: nf }), on ? 'Добавили в избранное' : 'Убрали из избранного'); return; }
+  if (ds.late) { const x = S.queue.find(q => q._id === ds.late); if (!x || x.lateUsed) return; const w = wash(x.washId); const nd = (x.delay || 0) + 10; const until = fromMin(toMin(x.slot) + nd + 10);
+    await write(async () => { await store.update('queue/' + x._id, { delay: nd, lateUsed: true }); await addNote(S.uid, 'Предупредили ' + w.name + ', что вы опаздываете. Подтвердите приезд до ' + until + '.'); }, 'Мойка ждёт вас до ' + until); return; }
+  if (ds.repeat) { const w = wash(ds.repeat); if (!w) return; S.bookWash = w._id; S.sel = w._id; S.screen = 'book'; S.mapFull = false; window.scrollTo(0, 0);
+    if (ds.slot) { S.mode = 'online'; S.slot = ds.slot; joinQueue('online'); } else { S.mode = 'live'; render(); openScanner(); } return; }
   if (t.id === 'printPoster') { window.print(); return; }
   if (ds.go) { e.preventDefault(); S.mapFull = false; if (ds.wash) { S.bookWash = ds.wash; S.sel = ds.wash; } if (ds.go === 'plans') S.reg.kind = (myPlan() || {}).kind || S.reg.kind; S.screen = ds.go; window.scrollTo(0, 0); render(); return; }
   if (ds.cls !== undefined) { S.reg.cls = Number(ds.cls); document.querySelectorAll('[data-cls]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cls === ds.cls))); return; }
