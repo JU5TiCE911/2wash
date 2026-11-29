@@ -1106,6 +1106,20 @@ a.btn{text-decoration:none}
 .doclink{display:inline-flex;align-items:center;gap:2px;margin:8px 0 4px;font-weight:600;font-size:14px;color:var(--blueInk);min-height:36px}
 .doclink svg{width:16px;height:16px}
 label a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* zoom buttons: thumb height; move up when the sheet is open */
+.mf-zoom{top:50%;transform:translateY(-50%)}
+.mapfull.has-sheet .mf-zoom{top:78px;transform:none}
+/* nav: soft shadow, no dark band under it */
+.nav>div{box-shadow:0 4px 18px -6px rgba(6,26,58,.22),0 0 0 1px rgba(13,34,64,.05)}
+/* date ⇄ weather ticker */
+.ticker{margin:0;min-height:1.5em}
+.ticker.rot{position:relative;height:1.5em;overflow:hidden}
+.ticker.rot .tk{position:absolute;left:0;top:0;white-space:nowrap;transition:transform .55s var(--ease),opacity .55s var(--ease)}
+.ticker.rot .tk:last-child{transform:translateY(110%);opacity:0}
+.ticker.rot.alt .tk:first-child{transform:translateY(-110%);opacity:0}
+.ticker.rot.alt .tk:last-child{transform:none;opacity:1}
+.wxi{font-style:normal;margin-right:6px}
+@media (prefers-reduced-motion:reduce){.ticker.rot{height:auto}.ticker.rot .tk{position:static;transform:none!important;opacity:1!important}.ticker.rot .tk:first-child::after{content:" · "}}
 
 </style>
 </head>
@@ -1496,7 +1510,7 @@ function homeView() {
       '<button class="btn ghost" data-go="qr">' + ico('qr') + 'Я на мойке — показать QR</button></section>';
   } else plan = '<section class="card"><h2>Подписки нет</h2><p class="small muted" style="margin:0">Бронь бесплатная и без подписки. С подпиской «Лайт» 3 мойки — 12 000 ₸.</p><button class="btn ghost" data-go="plans">Выбрать подписку</button></section>';
   const notes = S.notes.slice(0, 2).map(n => '<div class="line"><span style="color:var(--ink)">' + esc(n.text) + '</span><span class="tiny muted">' + esc(n.time || '') + '</span></div>').join('');
-  return '<div class="stack stagger"><p class="on-sky notr">' + esc(cap(ruDate())) + '</p><h1 class="giant">Привет, ' + esc(S.me.name) + '</h1>' + main + favCard() + plan +
+  return '<div class="stack stagger">' + dateTicker() + '<h1 class="giant">Привет, ' + esc(S.me.name) + '</h1>' + main + favCard() + plan +
     (notes ? '<section class="card" style="gap:2px"><h2 style="font-size:16px;margin-bottom:4px">Уведомления</h2>' + notes + '</section>' : '') + '</div>';
 }
 function statusText(q) {
@@ -1523,7 +1537,7 @@ function mapView() {
   const legend = '<div class="legend" aria-hidden="true"><span><i class="lg wash">' + PIN_ICON.wash + '</i>мойка</span><span><i class="lg self">' + PIN_ICON.self + '</i>самомойка</span><span><i class="lg q">2</i>в очереди</span></div>';
   if (S.mapFull) {
     const sel = S.sel ? wash(S.sel) : null;
-    return '<div class="mapfull" role="dialog" aria-label="Карта моек">' +
+    return '<div class="mapfull' + (sel ? ' has-sheet' : '') + '" role="dialog" aria-label="Карта моек">' +
       '<div class="map" id="map">' + (REALMAP ? '' : schemePins(list)) + '</div>' +
       '<div class="mf-top">' + filters + (REALMAP && S.prefs.geo ? '<button type="button" class="round" id="locMe" aria-label="Показать, где я">' + ICON_LOC + '</button>' : '') + '<button type="button" class="round" id="mapClose" aria-label="Закрыть карту">' + XMARK + '</button></div>' +
       (REALMAP ? '<div class="mf-zoom"><button type="button" class="round" id="zoomIn" aria-label="Приблизить">' + ICON_PLUS + '</button><button type="button" class="round" id="zoomOut" aria-label="Отдалить">' + ICON_MINUS + '</button></div>' : '') +
@@ -2084,6 +2098,29 @@ const I18N = {
   'Отменить подписку можно в профиле в любой момент. Если в оплаченном месяце не было ни одного визита, возвращаем деньги полностью в течение 14 дней. Если были визиты — подписка действует до конца оплаченного месяца.': ['Жазылымды профильде кез келген уақытта тоқтатуға болады. Төленген айда бірде-бір келу болмаса, ақшаны 14 күн ішінде толық қайтарамыз. Келулер болса — жазылым төленген айдың соңына дейін жарамды.', 'You can cancel the subscription in your profile at any time. If there were no visits in the paid month, we refund in full within 14 days. If there were visits, the subscription runs until the end of the paid month.'],
   'Приложение не использует рекламные cookie и трекеры. Сохраняем только то, что нужно для входа и работы.': ['Қосымша жарнамалық cookie мен трекерлерді пайдаланбайды. Тек кіру мен жұмысқа қажеттісін сақтаймыз.', 'The app uses no advertising cookies or trackers. We only store what is needed to sign in and work.']
 };
+
+/* ---------- date ⇄ weather ticker on home ---------- */
+const WX_TXT = { ru: ['Ясно', 'Малооблачно', 'Облачно', 'Туман', 'Морось', 'Дождь', 'Снег', 'Ливень', 'Снегопад', 'Гроза'],
+  kk: ['Ашық', 'Аздап бұлтты', 'Бұлтты', 'Тұман', 'Сіркіреме', 'Жаңбыр', 'Қар', 'Нөсер', 'Қар жауып тұр', 'Найзағай'],
+  en: ['Clear', 'Partly cloudy', 'Cloudy', 'Fog', 'Drizzle', 'Rain', 'Snow', 'Showers', 'Snowfall', 'Thunderstorm'] };
+const WX_ICON = ['☀︎', '⛅︎', '☁︎', '🌫', '🌦', '🌧', '❄︎', '🌧', '❄︎', '⛈'];
+const wxIdx = c => c === 0 ? 0 : c <= 2 ? 1 : c === 3 ? 2 : c <= 48 ? 3 : c <= 57 ? 4 : c <= 67 ? 5 : c <= 77 ? 6 : c <= 82 ? 7 : c <= 86 ? 8 : 9;
+let WX = (() => { const c = LS.get('2w-wx'); return c && Date.now() - c.at < 30 * 60e3 ? c : null; })();
+function loadWeather() {
+  if (WX && Date.now() - WX.at < 15 * 60e3) return;
+  if ((window.claude && window.claude.use) || typeof fetch !== 'function') return;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=51.1694&longitude=71.4491&current=temperature_2m,weather_code&timezone=Asia%2FAlmaty')
+    .then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.current) return; WX = { t: Math.round(j.current.temperature_2m), c: j.current.weather_code, at: Date.now() }; LS.set('2w-wx', WX); const tk = document.querySelector('.ticker'); if (tk) tk.outerHTML = dateTicker(); }).catch(() => {});
+}
+function wxText() { if (!WX) return ''; const t = WX.t; return 'Астана · ' + (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '° ' + WX_TXT[S.lang || 'ru'][wxIdx(WX.c)]; }
+function dateTicker() {
+  const d = esc(cap(ruDate())), w = wxText();
+  if (!w) return '<p class="on-sky notr ticker">' + d + '</p>';
+  const city = S.lang === 'en' ? 'Astana' : 'Астана';
+  return '<p class="on-sky notr ticker rot' + (S.tick ? ' alt' : '') + '" aria-label="' + d + ', ' + esc(w.replace('Астана', city)) + '"><span class="tk" aria-hidden="true">' + d + '</span><span class="tk" aria-hidden="true"><i class="wxi">' + WX_ICON[wxIdx(WX.c)] + '</i>' + esc(w.replace('Астана', city)) + '</span></p>';
+}
+setInterval(() => { const tk = document.querySelector('.ticker.rot'); S.tick = !S.tick; if (tk && !reduceMotion()) tk.classList.toggle('alt', !!S.tick); }, 7500);
+loadWeather(); setInterval(loadWeather, 15 * 60e3);
 
 /* ---------- admin (wash staff) ---------- */
 function adminView() {
