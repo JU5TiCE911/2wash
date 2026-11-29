@@ -19,7 +19,8 @@ out, missed = {}, []
 for w in washes:
     addr = w["addr"]
     street = addr.split(",")[0]
-    for q in (f"{addr}, Астана", addr.replace("ул. ", "улица ").replace("пр. ", "проспект ") + ", Астана", f"{street}, Астана"):
+    queries = [f"{addr}, Астана", addr.replace("ул. ", "улица ").replace("пр. ", "проспект ") + ", Астана"] + w.get("alt", []) + [f"{street}, Астана"]
+    for q in queries:
         p = search(q)
         if p:
             out[w["id"]] = p
