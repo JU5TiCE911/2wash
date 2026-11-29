@@ -1102,6 +1102,10 @@ a.btn{text-decoration:none}
 .seg.lang.mini button[aria-pressed=true]{background:#fff;color:var(--ink)}
 .tgl .sw{background:#8796AC}.tgl[aria-checked=true] .sw{background:var(--blue)}
 .tgl .sw{display:block}
+.sp-road{border-bottom:0}
+.doclink{display:inline-flex;align-items:center;gap:2px;margin:8px 0 4px;font-weight:600;font-size:14px;color:var(--blueInk);min-height:36px}
+.doclink svg{width:16px;height:16px}
+label a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 
 </style>
 </head>
@@ -1463,7 +1467,7 @@ function regView() {
     '<div class="stack" style="gap:8px" role="group" aria-labelledby="clsLab"><span id="clsLab" class="flab">Класс кузова</span>' + CLASSES.map((c, i) => '<button type="button" class="opt" data-cls="' + i + '" aria-pressed="' + (r.cls === i) + '"><span class="grow"><b>' + c + '</b><br><span class="small muted">' + ['базовая цена', '+500 ₸ за мойку', '+1 000 ₸ за мойку'][i] + '</span></span><span class="check">' + CHECK + '</span></button>').join('') + '</div>' +
     '<label class="f">Госномер<input type="text" name="plate" required placeholder="123 ABC 01" maxlength="12" style="text-transform:uppercase;letter-spacing:.06em"' + val('plate') + err('plate') + '>' + msg('plate') + '</label>' +
     '<label class="f">Промокод друга (необязательно)<input type="text" name="promo" maxlength="16" style="text-transform:uppercase"' + val('promo') + '></label>' +
-    '<label class="row small" style="align-items:flex-start;gap:10px;flex-wrap:nowrap"><input type="checkbox" name="consent" style="margin-top:2px"' + (v.consent ? ' checked' : '') + err('consent') + '><span>Согласен на обработку персональных данных (имя, телефон, госномер) для брони и подтверждения мойки и принимаю оферту и политику конфиденциальности (ниже).</span></label>' + msg('consent') +
+    '<label class="row small" style="align-items:flex-start;gap:10px;flex-wrap:nowrap"><input type="checkbox" name="consent" style="margin-top:2px"' + (v.consent ? ' checked' : '') + err('consent') + '><span>Согласен на обработку персональных данных (имя, телефон, госномер) для брони и подтверждения мойки и принимаю <a href="' + DOC_BASE + 'offer.html" target="_blank" rel="noopener">оферту</a> и <a href="' + DOC_BASE + 'privacy.html" target="_blank" rel="noopener">политику конфиденциальности</a>.</span></label>' + msg('consent') +
     '<button class="btn" type="submit">Получить код по SMS</button></form><h2 id="docs" class="sky">Документы</h2>' + docs() + '</div>';
 }
 function otpView() {
@@ -1653,12 +1657,14 @@ function settingsView() {
     '<details class="quiet"><summary>Удаление аккаунта</summary><p>Удалим профиль, подписку и брони. История визитов останется без имени и телефона — она нужна для расчётов с мойками.</p><button class="link" id="delMe">Удалить мой аккаунт</button></details></div>';
 }
 const ICON_GEAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+const DOC_BASE = 'https://ju5tice911.github.io/2wash/';
 function docs() {
   const d = [['Политика конфиденциальности', 'Собираем имя, телефон, марку и госномер машины — только для брони и подтверждения мойки. Не продаём и не передаём третьим лицам, кроме мойки, где вы моете машину. Данные хранятся на серверах в Казахстане (в рабочей версии). Удалить данные можно в профиле.'],
     ['Публичная оферта', 'Подписка «Лайт» — 3 комплексные мойки за 30 дней, «Каждый день» — 1 визит на самомойку в день до 1 200 ₸. Неиспользованные мойки не переносятся. Мойки — по правилам мойки-партнёра. Реквизиты ИП: [заполнить после регистрации ИП]. Черновик — финальный текст согласуем с юристом.'],
     ['Возврат', 'Отменить подписку можно в профиле в любой момент. Если в оплаченном месяце не было ни одного визита, возвращаем деньги полностью в течение 14 дней. Если были визиты — подписка действует до конца оплаченного месяца.'],
     ['Cookie', 'Приложение не использует рекламные cookie и трекеры. Сохраняем только то, что нужно для входа и работы.']];
-  return '<div class="card" style="padding:4px 18px">' + d.map(x => '<details class="doc"><summary>' + x[0] + '</summary><p>' + x[1] + '</p></details>').join('') + '</div>';
+  const full = { 'Политика конфиденциальности': 'privacy.html', 'Публичная оферта': 'offer.html', 'Возврат': 'offer.html' };
+  return '<div class="card" style="padding:4px 18px">' + d.map(x => '<details class="doc"><summary>' + x[0] + '</summary><p>' + x[1] + '</p>' + (full[x[0]] ? '<a class="doclink" href="' + DOC_BASE + full[x[0]] + '" target="_blank" rel="noopener">Полный текст' + ico('chev') + '</a>' : '') + '</details>').join('') + '</div>';
 }
 
 
@@ -1909,6 +1915,7 @@ function translateDom(root) {
 
 /* ---------- i18n dictionary: RU → [KZ, EN] ---------- */
 const I18N_EXACT = {
+  'и': ['және', 'and'], '.': ['.', '.'],
   'с': ['с', 's'], 'Вы': ['Сіз', 'You'], 'Все': ['Барлығы', 'All'], 'Нет': ['Жоқ', 'None'], 'Код': ['Код', 'Code'], 'мойка': ['автожуу', 'car wash'],
   'Мойка': ['Автожуу', 'Car wash'], 'Мойки': ['Автожуулар', 'Car washes'], 'Бронь': ['Бронь', 'Booking'], 'Оплата': ['Төлем', 'Payment'], 'Очередь': ['Кезек', 'Queue'],
   'сейчас': ['қазір', 'now'], 'Время': ['Уақыт', 'Time'], 'Лайт': ['Лайт', 'Lite'], 'демо': ['демо', 'demo'], 'тест': ['тест', 'test']
@@ -2068,6 +2075,9 @@ const I18N = {
   'Не получилось сохранить, попробуйте ещё раз': ['Сақтау мүмкін болмады, қайталап көріңіз', "Couldn't save, please try again"],
   'Подписка отменена': ['Жазылым тоқтатылды', 'Subscription cancelled'],
   // documents
+  'Полный текст': ['Толық мәтін (орысша)', 'Full text (in Russian)'],
+  'Согласен на обработку персональных данных (имя, телефон, госномер) для брони и подтверждения мойки и принимаю': ['Брондау және жууды растау үшін дербес деректерімді (аты, телефоны, мемнөмірі) өңдеуге келісемін және қабылдаймын:', 'I agree to the processing of my personal data (name, phone, plate number) for booking and wash confirmation and accept the'],
+  'оферту': ['оферта', 'offer'], 'политику конфиденциальности': ['құпиялылық саясаты', 'privacy policy'],
   'Политика конфиденциальности': ['Құпиялылық саясаты', 'Privacy policy'], 'Публичная оферта': ['Жария оферта', 'Public offer'], 'Возврат': ['Қайтару', 'Refunds'],
   'Собираем имя, телефон, марку и госномер машины — только для брони и подтверждения мойки. Не продаём и не передаём третьим лицам, кроме мойки, где вы моете машину. Данные хранятся на серверах в Казахстане (в рабочей версии). Удалить данные можно в профиле.': ['Атыңызды, телефоныңызды, көлік маркасы мен мемнөмірін жинаймыз — тек брондау және жууды растау үшін. Сатпаймыз және үшінші тұлғаларға бермейміз, көлігіңізді жуатын автожуудан басқа. Деректер Қазақстандағы серверлерде сақталады (жұмыс нұсқасында). Деректерді профильде жоюға болады.', "We collect your name, phone, car make and plate number — only for booking and confirming washes. We don't sell or share them with third parties, except the car wash where you wash your car. Data is stored on servers in Kazakhstan (in the full version). You can delete your data in your profile."],
   'Подписка «Лайт» — 3 комплексные мойки за 30 дней, «Каждый день» — 1 визит на самомойку в день до 1 200 ₸. Неиспользованные мойки не переносятся. Мойки — по правилам мойки-партнёра. Реквизиты ИП: [заполнить после регистрации ИП]. Черновик — финальный текст согласуем с юристом.': ['«Лайт» жазылымы — 30 күнге 3 кешенді жуу, «Күн сайын» — күніне өзіндік жууға 1 келу, 1 200 ₸ дейін. Пайдаланылмаған жуулар келесі айға ауыспайды. Жуу серіктес автожуу ережелері бойынша жүргізіледі. ЖК деректемелері: [ЖК тіркелгеннен кейін толтырылады]. Жоба — соңғы мәтінді заңгермен келісеміз.', 'Lite: 3 full washes per 30 days. Every day: 1 self-service visit a day, up to 1 200 ₸. Unused washes do not carry over. Washes follow the partner car wash rules. Sole proprietor details: [to be filled in after registration]. Draft — the final text will be agreed with a lawyer.'],
