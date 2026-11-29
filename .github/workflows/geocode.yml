@@ -1,0 +1,23 @@
+name: Geocode washes
+on:
+  workflow_dispatch:
+  push:
+    paths: [washes.addr.json, scripts/geocode.py]
+permissions:
+  contents: write
+jobs:
+  geocode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/geocode.py
+      - name: Commit coordinates
+        run: |
+          git config user.name "2wash-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add washes.geo.json
+          git diff --cached --quiet || git commit -m "Обновить координаты моек"
+          git push
